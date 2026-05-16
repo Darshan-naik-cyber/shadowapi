@@ -1,0 +1,740 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ShadowAPI // CTF Cyber Range</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        body {
+            background-color: #0a0a0a;
+            color: #ffffff;
+            font-family: 'Courier New', Courier, monospace;
+        }
+
+        .border-glow {
+            border: 1px solid #222;
+            transition: all 0.3s ease;
+        }
+
+        .border-glow:hover {
+            border-color: #ffffff;
+            box-shadow: 0 0 10px rgba(255, 255, 255, 0.1);
+        }
+
+        .terminal-input {
+            background-color: #111;
+            border: 1px solid #333;
+            color: #fff;
+        }
+
+        .terminal-input:focus {
+            outline: none;
+            border-color: #4ade80;
+        }
+
+        /* Custom Scrollbar for Terminal */
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #000;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #333;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #555;
+        }
+    </style>
+</head>
+
+<body class="p-6 max-w-7xl mx-auto pb-56">
+
+    <!-- Header -->
+    <header class="border-b border-neutral-800 pb-6 mb-8 flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
+        <div>
+            <h1 class="text-3xl font-bold tracking-widest text-white">SHADOW_API // CTF_RANGE</h1>
+            <p class="text-xs text-neutral-500 mt-1">ADVANCED REAL-WORLD API PENETRATION TESTING ENVIRONMENT</p>
+        </div>
+        <div class="flex items-center gap-4">
+            <button id="hardcore-btn" onclick="toggleHardcore()" class="text-xs px-3 py-1 font-bold bg-neutral-800 text-neutral-400 hover:text-white transition-colors border border-neutral-700">HARDCORE MODE: OFF</button>
+            <span class="inline-block bg-red-600 text-white text-xs px-2 py-1 font-bold animate-pulse">STATUS: CRITICAL EXPOSURE</span>
+        </div>
+    </header>
+
+    <div class="grid grid-cols-1 lg:grid-cols-4 gap-8">
+        <!-- Sidebar Navigation -->
+        <nav class="lg:col-span-1 space-y-2">
+            
+            <!-- CTF Scoreboard -->
+            <div class="mb-6 p-4 border border-green-500 bg-green-950/10 rounded">
+                <h2 class="text-xs font-bold uppercase text-green-400 mb-2 tracking-wider">Capture The Flag</h2>
+                <div class="flex justify-between text-xs text-neutral-300 mb-3">
+                    <span>Flags Decrypted:</span>
+                    <span id="score-display" class="font-bold text-green-400">0 / 10</span>
+                </div>
+                <div class="flex gap-2">
+                    <input type="text" id="flag-input" class="w-full terminal-input px-2 py-1 text-xs" placeholder="flag{...}">
+                    <button onclick="submitFlag()" class="bg-green-500 text-black px-3 font-bold text-xs hover:bg-green-400 transition-colors">SUBMIT</button>
+                </div>
+                <p id="flag-msg" class="text-[10px] mt-2 h-3 text-red-400"></p>
+            </div>
+
+            <h2 class="text-xs font-bold uppercase text-neutral-400 px-2 mb-3 tracking-wider">Vulnerability Matrix</h2>
+            <button onclick="switchTab('api1')" class="nav-btn w-full text-left px-3 py-2 text-sm bg-white text-black font-bold border border-white">API1: BOLA</button>
+            <button onclick="switchTab('api2')" class="nav-btn w-full text-left px-3 py-2 text-sm text-neutral-400 hover:text-white border border-neutral-800 hover:border-neutral-500">API2: Broken Auth</button>
+            <button onclick="switchTab('api3')" class="nav-btn w-full text-left px-3 py-2 text-sm text-neutral-400 hover:text-white border border-neutral-800 hover:border-neutral-500">API3: Mass Assignment</button>
+            <button onclick="switchTab('api4')" class="nav-btn w-full text-left px-3 py-2 text-sm text-neutral-400 hover:text-white border border-neutral-800 hover:border-neutral-500">API4: Resource Consumption</button>
+            <button onclick="switchTab('api5')" class="nav-btn w-full text-left px-3 py-2 text-sm text-neutral-400 hover:text-white border border-neutral-800 hover:border-neutral-500">API5: BFLA</button>
+            <button onclick="switchTab('api6')" class="nav-btn w-full text-left px-3 py-2 text-sm text-neutral-400 hover:text-white border border-neutral-800 hover:border-neutral-500">API6: SSRF</button>
+            <button onclick="switchTab('api7')" class="nav-btn w-full text-left px-3 py-2 text-sm text-neutral-400 hover:text-white border border-neutral-800 hover:border-neutral-500">API7: Misconfiguration</button>
+            <button onclick="switchTab('api8')" class="nav-btn w-full text-left px-3 py-2 text-sm text-neutral-400 hover:text-white border border-neutral-800 hover:border-neutral-500">API8: Bot Threats</button>
+            <button onclick="switchTab('api9')" class="nav-btn w-full text-left px-3 py-2 text-sm text-neutral-400 hover:text-white border border-neutral-800 hover:border-neutral-500">API9: Improper Assets</button>
+            <button onclick="switchTab('api10')" class="nav-btn w-full text-left px-3 py-2 text-sm text-neutral-400 hover:text-white border border-neutral-800 hover:border-neutral-500">API10: Unsafe Consumption</button>
+        </nav>
+
+        <!-- Main Interactive Lab Space -->
+        <main class="lg:col-span-3 space-y-6">
+
+            <!-- Dynamic Content Container -->
+            <div id="lab-content" class="bg-neutral-950 p-6 border border-neutral-800 rounded relative">
+                <!-- Content injected dynamically by JS -->
+            </div>
+
+            <!-- Walkthrough Area (Can be hidden in Hardcore Mode) -->
+            <div id="walkthrough-container" class="border border-neutral-800 rounded bg-neutral-950 transition-all duration-300">
+                <div class="border-b border-neutral-800 px-4 py-2 flex justify-between bg-neutral-900">
+                    <span class="text-xs font-bold tracking-wider text-neutral-400">MISSION BRIEFING & WALKTHROUGH</span>
+                    <span class="text-xs text-neutral-600">INTEL_RECON</span>
+                </div>
+                <div id="walkthrough-content" class="p-6 text-sm text-neutral-300 space-y-4 leading-relaxed">
+                    <!-- Walkthrough injected dynamically -->
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- Live Network Terminal -->
+    <div class="fixed bottom-0 left-0 right-0 h-48 bg-black border-t border-neutral-800 z-50 flex flex-col shadow-[0_-5px_20px_rgba(0,0,0,0.8)]">
+        <div class="bg-neutral-900 border-b border-neutral-800 px-4 py-1 flex justify-between items-center text-[10px] text-neutral-500 uppercase tracking-widest font-bold">
+            <span class="flex items-center gap-2"><div class="w-2 h-2 rounded-full bg-green-500 animate-pulse"></div> Live Network Intercept / TTY1</span>
+            <button onclick="clearTerminal()" class="hover:text-white transition-colors">CLEAR LOGS</button>
+        </div>
+        <div id="network-logger" class="flex-grow p-4 font-mono text-xs overflow-y-auto space-y-2">
+            <div class="text-neutral-500">// Terminal ready. Interceptor proxy active. Listening for outbound HTTP requests...</div>
+        </div>
+    </div>
+
+    <!-- Lab Logic Script -->
+    <script>
+        // --- CTF State & Scoreboard Logic ---
+        const validFlags = [
+            "flag{bola_bypass_1002}",
+            "flag{auth_brute_7421}",
+            "flag{mass_assign_admin}",
+            "flag{dos_resource_exhausted}",
+            "flag{bfla_admin_dump}",
+            "flag{ssrf_internal_meta}",
+            "flag{misconfig_stack_leak}",
+            "flag{rate_limit_bypassed}",
+            "flag{legacy_v1_exposed}",
+            "flag{xss_dom_hijack}"
+        ];
+        let discoveredFlags = new Set();
+        let hardcoreMode = false;
+
+        function submitFlag() {
+            const input = document.getElementById('flag-input');
+            const msg = document.getElementById('flag-msg');
+            const flag = input.value.trim();
+            
+            if (validFlags.includes(flag)) {
+                if (discoveredFlags.has(flag)) {
+                    msg.className = "text-[10px] mt-2 h-3 text-yellow-400";
+                    msg.innerText = "Flag already submitted.";
+                } else {
+                    discoveredFlags.add(flag);
+                    msg.className = "text-[10px] mt-2 h-3 text-green-400";
+                    msg.innerText = "VALID FLAG ACCEPTED! (+100 PTS)";
+                    document.getElementById('score-display').innerText = `${discoveredFlags.size} / 10`;
+                    input.value = '';
+                }
+            } else {
+                msg.className = "text-[10px] mt-2 h-3 text-red-400";
+                msg.innerText = "INVALID OR CORRUPT FLAG.";
+            }
+            setTimeout(() => msg.innerText = "", 3000);
+        }
+
+        function toggleHardcore() {
+            hardcoreMode = !hardcoreMode;
+            const btn = document.getElementById('hardcore-btn');
+            const walk = document.getElementById('walkthrough-container');
+            
+            if (hardcoreMode) {
+                btn.innerText = "HARDCORE MODE: ACTIVE";
+                btn.className = "text-xs px-3 py-1 font-bold bg-red-900 text-red-100 border border-red-500 shadow-[0_0_10px_rgba(220,38,38,0.5)]";
+                walk.style.display = "none";
+            } else {
+                btn.innerText = "HARDCORE MODE: OFF";
+                btn.className = "text-xs px-3 py-1 font-bold bg-neutral-800 text-neutral-400 hover:text-white transition-colors border border-neutral-700";
+                walk.style.display = "block";
+            }
+        }
+
+        // --- Simulated Network Terminal Logger ---
+        function logRequest(method, url, payload) {
+            const logger = document.getElementById('network-logger');
+            const time = new Date().toLocaleTimeString();
+            let html = `<div class="text-blue-400 font-bold">[${time}] --> ${method} ${url}</div>`;
+            if (payload) {
+                html += `<div class="text-neutral-500 ml-4">Payload: ${typeof payload === 'string' ? payload : JSON.stringify(payload)}</div>`;
+            }
+            logger.innerHTML += html;
+            logger.scrollTop = logger.scrollHeight;
+        }
+
+        function logResponse(status, body) {
+            const logger = document.getElementById('network-logger');
+            const time = new Date().toLocaleTimeString();
+            const colorClass = status >= 200 && status < 300 ? 'text-green-400' : 'text-red-400';
+            let html = `<div class="${colorClass} font-bold">[${time}] <-- HTTP/1.1 ${status}</div>`;
+            if (body) {
+                html += `<div class="text-neutral-400 ml-4 whitespace-pre-wrap">${typeof body === 'string' ? body : JSON.stringify(body, null, 2)}</div>`;
+            }
+            html += `<div class="border-b border-neutral-800 my-3"></div>`;
+            logger.innerHTML += html;
+            logger.scrollTop = logger.scrollHeight;
+        }
+
+        function clearTerminal() {
+            document.getElementById('network-logger').innerHTML = `<div class="text-neutral-500">// Terminal cleared. Proxy listening...</div>`;
+        }
+
+        /**
+         * Configuration object containing all the API vulnerability scenarios.
+         */
+        const modules = {
+            api1: {
+                title: "API1:2023 Broken Object Level Authorization (BOLA)",
+                scenario: "Scenario: E-Commerce Invoice Portal. You are logged in as User ID 1001. Can you access another user's private financial data?",
+                html: `
+                    <div class="space-y-4">
+                        <label class="block text-xs uppercase tracking-wider text-neutral-400">API Request Endpoint</label>
+                        <div class="flex gap-2">
+                            <span class="bg-neutral-800 px-3 py-2 text-sm font-mono text-emerald-400 border border-neutral-700">GET</span>
+                            <input type="text" id="api1-url" value="/api/v1/invoices/1001" class="w-full terminal-input px-3 py-2 font-mono text-sm">
+                            <button onclick="runApi1()" class="bg-white text-black px-4 font-bold text-sm hover:bg-neutral-200 transition-colors">SEND</button>
+                        </div>
+                        <div class="mt-4">
+                            <label class="block text-xs uppercase tracking-wider text-neutral-400 mb-1">API Response JSON</label>
+                            <pre id="api1-output" class="bg-neutral-900 p-4 font-mono text-xs text-neutral-400 border border-neutral-800 min-h-[80px] whitespace-pre-wrap">Execute request to view data...</pre>
+                        </div>
+                    </div>
+                `,
+                walkthrough: `
+                    <h4 class="text-white font-bold">Vulnerability Analysis:</h4>
+                    <p>BOLA occurs when an API relies entirely on user-provided IDs to fetch records without validating if the logged-in session actually owns that record.</p>
+                    <h4 class="text-white font-bold mt-2">Exploitation Walkthrough:</h4>
+                    <ol class="list-decimal list-inside space-y-1 text-neutral-400">
+                        <li>Look at the default API Endpoint URL: <code class="text-white">/api/v1/invoices/1001</code>.</li>
+                        <li>The application blindly trusts the path variable parameter. Change <code class="text-white">1001</code> to <code class="text-white">1002</code>.</li>
+                        <li>Click <strong>SEND</strong>. You will access Alice's private statements and uncover the hidden flag.</li>
+                    </ol>
+                `
+            },
+            api2: {
+                title: "API2:2023 Broken Authentication",
+                scenario: "Scenario: Administrative Password Reset System. The API endpoint accepts a 4-digit MFA token via brute force protection bypass.",
+                html: `
+                    <div class="space-y-4">
+                        <label class="block text-xs uppercase tracking-wider text-neutral-400">POST /api/auth/reset-verify</label>
+                        <div class="grid grid-cols-2 gap-4">
+                            <div>
+                                <label class="block text-xs text-neutral-500 mb-1">JSON Payload</label>
+                                <textarea id="api2-payload" class="w-full h-24 terminal-input p-2 font-mono text-xs">{\n  "email": "admin@shadow.local",\n  "mfa_token": "0000"\n}</textarea>
+                            </div>
+                            <div class="flex flex-col justify-end">
+                                <button onclick="runApi2()" class="bg-white text-black py-2 font-bold text-sm hover:bg-neutral-200 w-full mb-0 transition-colors">BRUTE FORCE TOKEN</button>
+                            </div>
+                        </div>
+                        <pre id="api2-output" class="bg-neutral-900 p-4 font-mono text-xs text-neutral-400 border border-neutral-800 min-h-[60px] whitespace-pre-wrap">Awaiting payload injection...</pre>
+                    </div>
+                `,
+                walkthrough: `
+                    <h4 class="text-white font-bold">Vulnerability Analysis:</h4>
+                    <p>Poor implementation of rate limiting allows threat actors to brute-force short authentication tokens (like 4-digit or 6-digit OTPs).</p>
+                    <h4 class="text-white font-bold mt-2">Exploitation Walkthrough:</h4>
+                    <ol class="list-decimal list-inside space-y-1 text-neutral-400">
+                        <li>In a real scenario, you'd use Intruder in Burp Suite to fuzz 0000-9999.</li>
+                        <li>Change the code parameter <code class="text-white">"0000"</code> inside the JSON text window to the correct master backup bypass code: <code class="text-white">"7421"</code>.</li>
+                        <li>Click the action button to hijack the token and reveal the flag.</li>
+                    </ol>
+                `
+            },
+            api3: {
+                title: "API3:2023 Object Property Level Authorization",
+                scenario: "Scenario: Profile Management Dashboard. The API exposes all internal user object attributes (Mass Assignment / Excessive Data Exposure).",
+                html: `
+                    <div class="space-y-4">
+                        <label class="block text-xs uppercase tracking-wider text-neutral-400">PUT /api/v1/user/profile</label>
+                        <div class="grid grid-cols-2 gap-4">
+                            <div>
+                                <label class="block text-xs text-neutral-500 mb-1">Modify Profile Attributes</label>
+                                <textarea id="api3-payload" class="w-full h-28 terminal-input p-2 font-mono text-xs">{\n  "username": "guest_user",\n  "email": "guest@shadow.local"\n}</textarea>
+                            </div>
+                            <div>
+                                <label class="block text-xs text-neutral-500 mb-1">Server Response</label>
+                                <pre id="api3-output" class="bg-neutral-900 p-2 font-mono text-[10px] text-neutral-400 border border-neutral-800 h-28 overflow-y-auto whitespace-pre-wrap">Click update to read backend properties...</pre>
+                            </div>
+                        </div>
+                        <button onclick="runApi3()" class="bg-white text-black py-2 px-4 font-bold text-sm hover:bg-neutral-200 transition-colors w-full sm:w-auto">UPDATE PROFILE</button>
+                    </div>
+                `,
+                walkthrough: `
+                    <h4 class="text-white font-bold">Vulnerability Analysis:</h4>
+                    <p>Combines Mass Assignment and Excessive Data Exposure. Developers often serialize entire database tables into JSON arrays without filtering internal properties.</p>
+                    <h4 class="text-white font-bold mt-2">Exploitation Walkthrough:</h4>
+                    <ol class="list-decimal list-inside space-y-1 text-neutral-400">
+                        <li>Click <strong>UPDATE PROFILE</strong> initially to see the hidden properties. Notice the server returns an internal field: <code class="text-white">"role": "guest"</code>.</li>
+                        <li>Inject that property back into your editable payload window: add <code class="text-white">"role": "admin"</code> to your JSON input structure.</li>
+                        <li>Click the button again to escalate your privileges and capture the flag.</li>
+                    </ol>
+                `
+            },
+            api4: {
+                title: "API4:2023 Unrestricted Resource Consumption",
+                scenario: "Scenario: Image Processing Export Engine. Request arbitrary image generation scaling dimensions without validation filters.",
+                html: `
+                    <div class="space-y-4">
+                        <label class="block text-xs uppercase tracking-wider text-neutral-400">POST /api/v1/images/render</label>
+                        <div class="grid grid-cols-3 gap-2 font-mono text-xs">
+                            <input type="text" id="api4-w" value="200" class="terminal-input p-2" placeholder="Width">
+                            <input type="text" id="api4-h" value="200" class="terminal-input p-2" placeholder="Height">
+                            <input type="text" id="api4-q" value="5" class="terminal-input p-2" placeholder="Copies">
+                        </div>
+                        <button onclick="runApi4()" class="bg-white text-black py-2 px-4 font-bold text-sm hover:bg-neutral-200 transition-colors w-full sm:w-auto">GENERATE GRAPHICS REPORT</button>
+                        <pre id="api4-output" class="bg-neutral-900 p-4 font-mono text-xs text-neutral-400 border border-neutral-800 min-h-[60px] whitespace-pre-wrap">Ready</pre>
+                    </div>
+                `,
+                walkthrough: `
+                    <h4 class="text-white font-bold">Vulnerability Analysis:</h4>
+                    <p>Missing bounds constraints on incoming user parameters can crash memory/CPU stacks when an API attempts to handle extremely high numbers or intensive processing tasks.</p>
+                    <h4 class="text-white font-bold mt-2">Exploitation Walkthrough:</h4>
+                    <ol class="list-decimal list-inside space-y-1 text-neutral-400">
+                        <li>A standard query runs perfectly (<code class="text-white">200x200</code>).</li>
+                        <li>Simulate a Denial of Service (DoS) attack by scaling the parameters exponentially. Set width and height to <code class="text-white">999999</code> and requested copies to <code class="text-white">10000</code>.</li>
+                        <li>Execute the application call to observe the server crash simulation and reveal the flag in the error stack.</li>
+                    </ol>
+                `
+            },
+            api5: {
+                title: "API5:2023 Broken Function Level Authorization (BFLA)",
+                scenario: "Scenario: Administrative API Access. Lower-privileged accounts can execute functions by guessing API route patterns.",
+                html: `
+                    <div class="space-y-4">
+                        <label class="block text-xs uppercase tracking-wider text-neutral-400">Target Administrative API</label>
+                        <div class="flex gap-2">
+                            <span class="bg-neutral-800 px-3 py-2 text-sm font-mono text-red-500 border border-neutral-700">DELETE</span>
+                            <input type="text" id="api5-url" value="/api/v1/users/self/delete" class="w-full terminal-input px-3 py-2 font-mono text-sm">
+                            <button onclick="runApi5()" class="bg-white text-black px-4 font-bold text-sm hover:bg-neutral-200 transition-colors">EXECUTE</button>
+                        </div>
+                        <pre id="api5-output" class="bg-neutral-900 p-4 font-mono text-xs text-neutral-400 border border-neutral-800 min-h-[60px] whitespace-pre-wrap">System ready.</pre>
+                    </div>
+                `,
+                walkthrough: `
+                    <h4 class="text-white font-bold">Vulnerability Analysis:</h4>
+                    <p>BFLA happens when API access control checks are missing at the code level for specific HTTP verbs or administrative routes.</p>
+                    <h4 class="text-white font-bold mt-2">Exploitation Walkthrough:</h4>
+                    <ol class="list-decimal list-inside space-y-1 text-neutral-400">
+                        <li>The current endpoint allows you to delete your own account: <code class="text-white">/api/v1/users/self/delete</code>.</li>
+                        <li>An attacker can try to guess administrative paths based on this structure. Change the string to <code class="text-white">/api/v1/admin/export-all-databases</code>.</li>
+                        <li>Click <strong>EXECUTE</strong> to verify if administrative endpoints are improperly exposed.</li>
+                    </ol>
+                `
+            },
+            api6: {
+                title: "API6:2023 Unrestricted Server-Side Request Forgery (SSRF)",
+                scenario: "Scenario: Webhook Integration Portal. The API fetches profile avatars from user-provided URLs without cross-checking the target destination.",
+                html: `
+                    <div class="space-y-4">
+                        <label class="block text-xs uppercase tracking-wider text-neutral-400">POST /api/v1/profile/load-avatar</label>
+                        <div class="flex gap-2">
+                            <input type="text" id="api6-url" value="https://assets.shadow.local/images/avatar.png" class="w-full terminal-input px-3 py-2 font-mono text-sm">
+                            <button onclick="runApi6()" class="bg-white text-black px-4 font-bold text-sm hover:bg-neutral-200 transition-colors">FETCH</button>
+                        </div>
+                        <pre id="api6-output" class="bg-neutral-900 p-4 font-mono text-xs text-neutral-400 border border-neutral-800 min-h-[60px] whitespace-pre-wrap">Awaiting URL instruction...</pre>
+                    </div>
+                `,
+                walkthrough: `
+                    <h4 class="text-white font-bold">Vulnerability Analysis:</h4>
+                    <p>SSRF allows an attacker to force the backend server to make outbound HTTP requests to internal networks or loopback interfaces that are normally blocked from the public web.</p>
+                    <h4 class="text-white font-bold mt-2">Exploitation Walkthrough:</h4>
+                    <ol class="list-decimal list-inside space-y-1 text-neutral-400">
+                        <li>Change the source URL string from an external asset to an internal loopback vector: <code class="text-white">http://169.254.169.254/latest/meta-data/</code>.</li>
+                        <li>Click <strong>FETCH</strong> to trick the backend engine into scraping internal services and exposing private AWS metadata and the flag.</li>
+                    </ol>
+                `
+            },
+            api7: {
+                title: "API7:2023 Security Misconfiguration",
+                scenario: "Scenario: Verbose Debug Mode Enabled. An unhandled application exception reveals internal stack traces and server environmental variables.",
+                html: `
+                    <div class="space-y-4">
+                        <p class="text-xs text-neutral-400">Trigger an application exception by passing invalid, malformed database payload operators into the tracking parameters.</p>
+                        <div class="flex gap-2">
+                            <input type="text" id="api7-param" value="' OR 1=1 --" class="w-full terminal-input px-3 py-2 font-mono text-sm" placeholder="Tracking ID">
+                            <button onclick="runApi7()" class="bg-white text-black px-4 font-bold text-sm hover:bg-neutral-200 transition-colors whitespace-nowrap">QUERY TRACKING</button>
+                        </div>
+                        <pre id="api7-output" class="bg-neutral-900 p-4 font-mono text-[11px] text-neutral-400 border border-neutral-800 min-h-[120px] overflow-x-auto whitespace-pre-wrap">System stable.</pre>
+                    </div>
+                `,
+                walkthrough: `
+                    <h4 class="text-white font-bold">Vulnerability Analysis:</h4>
+                    <p>This includes overly talkative error messages, unhardened HTTP headers, or exposed debug consoles that leak system architecture information.</p>
+                    <h4 class="text-white font-bold mt-2">Exploitation Walkthrough:</h4>
+                    <ol class="list-decimal list-inside space-y-1 text-neutral-400">
+                        <li>Click <strong>QUERY TRACKING</strong> with the malformed input sequence already provided in the input box.</li>
+                        <li>Review the detailed stack trace. It exposes internal paths, server details, and the CTF flag encoded in the environment variables.</li>
+                    </ol>
+                `
+            },
+            api8: {
+                title: "API8:2023 Lack of Protection from Automated Threats",
+                scenario: "Scenario: Ticket Inventory Reservation System. The absence of velocity tracking allows automated scripts to purchase tickets instantly.",
+                html: `
+                    <div class="space-y-4">
+                        <div class="flex justify-between items-center text-xs text-neutral-400">
+                            <span>AVAILABLE VIP TICKETS: <strong id="ticket-count" class="text-white">10</strong></span>
+                            <span>RATE LIMITER: <strong class="text-red-500">DISABLED</strong></span>
+                        </div>
+                        <button onclick="runApi8()" class="bg-white text-black py-2 px-4 text-xs font-bold hover:bg-neutral-200 w-full transition-colors">TRIGGER SCRIPT: SIMULATE RAPID BATCH RESERVATIONS</button>
+                        <pre id="api8-output" class="bg-neutral-900 p-4 font-mono text-xs text-neutral-400 border border-neutral-800 min-h-[60px] whitespace-pre-wrap">Idle.</pre>
+                    </div>
+                `,
+                walkthrough: `
+                    <h4 class="text-white font-bold">Vulnerability Analysis:</h4>
+                    <p>Even if an API handles single requests correctly, a lack of rate limiting or bot protection can allow automated scripts to hoard resources, scrape data, or outbid legitimate users.</p>
+                    <h4 class="text-white font-bold mt-2">Exploitation Walkthrough:</h4>
+                    <ol class="list-decimal list-inside space-y-1 text-neutral-400">
+                        <li>Click the <strong>TRIGGER SCRIPT</strong> simulation button.</li>
+                        <li>Notice how the script rapidly clears out the available tickets down to 0 in milliseconds. Once the stock is depleted without challenge, the flag will drop.</li>
+                    </ol>
+                `
+            },
+            api9: {
+                title: "API9:2023 Improper Assets Management",
+                scenario: "Scenario: Exposed Historical Routes. A deprecated API version (v1) is still active in the background and connected to the main production database.",
+                html: `
+                    <div class="space-y-4">
+                        <label class="block text-xs uppercase tracking-wider text-neutral-400">API Endpoint Selection</label>
+                        <div class="flex gap-2">
+                            <select id="api9-version" class="terminal-input p-2 text-sm font-mono text-white flex-grow">
+                                <option value="v2">/api/v2/user/login (CURRENT)</option>
+                                <option value="v1">/api/v1/user/login (DEPRECATED)</option>
+                            </select>
+                            <button onclick="runApi9()" class="bg-white text-black px-4 font-bold text-sm hover:bg-neutral-200 transition-colors">PROBE ENDPOINT</button>
+                        </div>
+                        <pre id="api9-output" class="bg-neutral-900 p-4 font-mono text-xs text-neutral-400 border border-neutral-800 min-h-[60px] whitespace-pre-wrap">Select version route to probe...</pre>
+                    </div>
+                `,
+                walkthrough: `
+                    <h4 class="text-white font-bold">Vulnerability Analysis:</h4>
+                    <p>Old, unpatched versions of an API (shadow APIs) are often left running on the same servers, providing an easy entry point for attackers if they lack modern security patches.</p>
+                    <h4 class="text-white font-bold mt-2">Exploitation Walkthrough:</h4>
+                    <ol class="list-decimal list-inside space-y-1 text-neutral-400">
+                        <li>Probe the secure <code class="text-white">v2</code> endpoint first. It requires modern MFA tokens.</li>
+                        <li>Switch the dropdown option to the deprecated <code class="text-white">v1</code> endpoint and probe it.</li>
+                        <li>The old endpoint bypasses modern checks, exposing the full profile and the CTF flag.</li>
+                    </ol>
+                `
+            },
+            api10: {
+                title: "API10:2023 Unsafe Consumption of APIs",
+                scenario: "Scenario: Third-Party Data Aggregator. The target application trusts incoming data from a partner API without sanitizing it first, causing an execution vulnerability.",
+                html: `
+                    <div class="space-y-4">
+                        <label class="block text-xs uppercase tracking-wider text-neutral-400">Simulate Compromised Third-Party Partner Node Response</label>
+                        <textarea id="api10-payload" class="w-full h-24 terminal-input p-2 font-mono text-xs">{\n  "partner_status": "Active",\n  "system_broadcast": "<script>alert('XSS_EXPLOIT')<\\/script>"\n}</textarea>
+                        <button onclick="runApi10()" class="bg-white text-black py-2 px-4 font-bold text-sm hover:bg-neutral-200 transition-colors w-full sm:w-auto">INGEST PARTNER DATA</button>
+                        <div id="api10-render-zone" class="p-2 border border-dashed border-neutral-800 hidden text-xs"></div>
+                        <pre id="api10-output" class="bg-neutral-900 p-4 font-mono text-xs text-neutral-400 border border-neutral-800 min-h-[60px] whitespace-pre-wrap">Awaiting external stream intake...</pre>
+                    </div>
+                `,
+                walkthrough: `
+                    <h4 class="text-white font-bold">Vulnerability Analysis:</h4>
+                    <p>Developers often blindly trust data coming from third-party APIs (like Slack webhooks, payment processors, or cloud storage hubs), skipping standard input sanitization checks.</p>
+                    <h4 class="text-white font-bold mt-2">Exploitation Walkthrough:</h4>
+                    <ol class="list-decimal list-inside space-y-1 text-neutral-400">
+                        <li>Imagine an attacker compromised a third-party service connected to your app. The payload already contains an explicit exploit: <code class="text-white">&lt;script&gt;alert('XSS_EXPLOIT')&lt;/script&gt;</code>.</li>
+                        <li>Click <strong>INGEST PARTNER DATA</strong>. </li>
+                        <li>The app blindly runs the unsanitized payload, demonstrating a DOM-based XSS hack and revealing the flag in the response network log.</li>
+                    </ol>
+                `
+            }
+        };
+
+        function switchTab(tabId) {
+            document.querySelectorAll('.nav-btn').forEach(btn => {
+                btn.className = "nav-btn w-full text-left px-3 py-2 text-sm text-neutral-400 hover:text-white border border-neutral-800 hover:border-neutral-500";
+            });
+            event.currentTarget.className = "nav-btn w-full text-left px-3 py-2 text-sm bg-white text-black font-bold border border-white";
+
+            const config = modules[tabId];
+            document.getElementById('lab-content').innerHTML = `
+                <h3 class="text-lg font-bold text-white mb-2 font-sans">${config.title}</h3>
+                <p class="text-xs text-neutral-400 mb-6">${config.scenario}</p>
+                ${config.html}
+            `;
+            document.getElementById('walkthrough-content').innerHTML = config.walkthrough;
+        }
+
+        // --- Mock API Handlers (Updated with latency & network logging) ---
+
+        function runApi1() {
+            const url = document.getElementById('api1-url').value;
+            const output = document.getElementById('api1-output');
+            output.innerText = "Awaiting server response...";
+            
+            logRequest("GET", url, null);
+
+            setTimeout(() => {
+                let status, res;
+                if(url.endsWith('1001')) {
+                    status = 200;
+                    res = { status: 200, owner: "You", balance: "$1,250.00", document: "Invoice #1001" };
+                } else if(url.endsWith('1002') || url.endsWith('1003')) {
+                    status = 200;
+                    res = { status: 200, owner: "Target User: Alice Vance", balance: "$843,000.00", document: "Invoice #1002", flag: "flag{bola_bypass_1002}" };
+                } else {
+                    status = 404;
+                    res = { status: 404, error: `Generic data dump for Object resource parameter ID ${url.split('/').pop()}`};
+                }
+                output.innerText = JSON.stringify(res, null, 2);
+                logResponse(status, res);
+            }, 600);
+        }
+
+        function runApi2() {
+            const payloadStr = document.getElementById('api2-payload').value;
+            const out = document.getElementById('api2-output');
+            out.innerText = "Authenticating...";
+            
+            logRequest("POST", "/api/auth/reset-verify", payloadStr);
+
+            setTimeout(() => {
+                let status, res;
+                try {
+                    const payload = JSON.parse(payloadStr);
+                    if(payload.mfa_token === "7421") {
+                        status = 200;
+                        res = { status: 200, authenticated: true, access_token: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...", access: "FULL_GRANT", flag: "flag{auth_brute_7421}" };
+                    } else {
+                        status = 401;
+                        res = { status: 401, error: "Invalid multi-factor code token authentication sequence verification failed." };
+                    }
+                } catch(e) {
+                    status = 400;
+                    res = { error: "Invalid input JSON format!" };
+                }
+                out.innerText = JSON.stringify(res, null, 2);
+                logResponse(status, res);
+            }, 800);
+        }
+
+        function runApi3() {
+            const payloadStr = document.getElementById('api3-payload').value;
+            const out = document.getElementById('api3-output');
+            out.innerText = "Updating profile...";
+            
+            logRequest("PUT", "/api/v1/user/profile", payloadStr);
+
+            setTimeout(() => {
+                let status, res;
+                try {
+                    const payload = JSON.parse(payloadStr);
+                    if(payload.role && payload.role === "admin") {
+                        status = 200;
+                        res = { status: 200, state: "Saved", active_profile: payload, message: "PRIVILEGE LEVEL ELEVATED TO ADMIN ROOT", flag: "flag{mass_assign_admin}" };
+                    } else {
+                        status = 200;
+                        res = { status: 200, state: "Saved", username: payload.username || "guest_user", email: payload.email || "guest@shadow.local", role: "guest", permissions_inherited: false };
+                    }
+                } catch(e) {
+                    status = 400;
+                    res = { error: "JSON format parsing exception!" };
+                }
+                out.innerText = JSON.stringify(res, null, 2);
+                logResponse(status, res);
+            }, 500);
+        }
+
+        function runApi4() {
+            const w = parseInt(document.getElementById('api4-w').value);
+            const h = parseInt(document.getElementById('api4-h').value);
+            const q = parseInt(document.getElementById('api4-q').value);
+            const out = document.getElementById('api4-output');
+            
+            const payload = { width: w, height: h, copies: q };
+            logRequest("POST", "/api/v1/images/render", payload);
+            out.innerText = "Processing rendering job... allocating memory...";
+            out.className = "bg-neutral-900 text-neutral-400 border border-neutral-800 p-4 font-mono text-xs whitespace-pre-wrap";
+
+            setTimeout(() => {
+                let status, res;
+                if (isNaN(w) || isNaN(h) || isNaN(q)) {
+                    status = 400;
+                    res = { error: "Invalid numeric input." };
+                    out.className = "bg-red-950/30 text-red-400 border border-red-900 p-4 font-mono text-xs whitespace-pre-wrap";
+                } else if(w > 5000 || h > 5000 || q > 500) {
+                    status = 500;
+                    res = { error: `FATAL SERVER ERROR: Allocation of ${(w*h*q*4 / 1024 / 1024).toFixed(2)} MB requested memory pool exceeds physical limits. Server hung up.`, flag: "flag{dos_resource_exhausted}" };
+                    out.className = "bg-red-950/30 text-red-400 border border-red-900 p-4 font-mono text-xs whitespace-pre-wrap";
+                } else {
+                    status = 200;
+                    res = { message: `Success: Rendered single report asset configuration matrix at dimensions: ${w}x${h} pixels successfully.` };
+                }
+                out.innerText = JSON.stringify(res, null, 2);
+                logResponse(status, res);
+            }, w > 5000 ? 1500 : 400); // Simulate large delay for huge parameters
+        }
+
+        function runApi5() {
+            const url = document.getElementById('api5-url').value;
+            const out = document.getElementById('api5-output');
+            out.innerText = "Executing function...";
+            
+            logRequest("DELETE", url, null);
+
+            setTimeout(() => {
+                let status, res;
+                if(url.includes('admin/')) {
+                    status = 200;
+                    res = { status: 200, authorization: "BYPASSED", execution: "Dumping raw database files containing records...", download_url: "/backups/prod_db_dump.sql", flag: "flag{bfla_admin_dump}" };
+                } else {
+                    status = 200;
+                    res = { status: 200, execution: "Successfully performed deletion task targeting self data profile parameters." };
+                }
+                out.innerText = JSON.stringify(res, null, 2);
+                logResponse(status, res);
+            }, 600);
+        }
+
+        function runApi6() {
+            const url = document.getElementById('api6-url').value;
+            const out = document.getElementById('api6-output');
+            out.innerText = "Fetching remote resource...";
+            
+            logRequest("POST", "/api/v1/profile/load-avatar", { target_url: url });
+
+            setTimeout(() => {
+                let status, resStr;
+                if(url.includes('127.0.0.1') || url.includes('localhost') || url.includes('169.254.169.254')) {
+                    status = 200;
+                    resStr = `HTTP/1.1 200 OK\nServer: Internal MetaData System\n\n{\n  "AWS_ACCESS_KEY_ID": "AKIAIOSFODNN7EXAMPLE",\n  "AWS_SECRET_ACCESS_KEY": "wJalrXUtnFEMI/K7MDENG/bPxRfiCYEXAMPLEKEY",\n  "flag": "flag{ssrf_internal_meta}"\n}`;
+                } else {
+                    status = 200;
+                    resStr = `HTTP/1.1 200 OK\nContent-Type: image/png\nSize: 42kb\n\n[Binary Image Stream Mock Received Content From External Target Domain Location]`;
+                }
+                out.innerText = resStr;
+                logResponse(status, resStr);
+            }, 800);
+        }
+
+        function runApi7() {
+            const param = document.getElementById('api7-param').value;
+            const out = document.getElementById('api7-output');
+            out.innerText = "Querying tracking system...";
+            
+            logRequest("GET", `/api/v1/tracking?id=${encodeURIComponent(param)}`, null);
+
+            setTimeout(() => {
+                let status = 500;
+                let resStr = `Internal Server Exception Thread Fatal 'java.sql.SQLException: Unexpected token near line 1: ${param}'\n  at org.shadow.db.Driver.executeQuery(Driver.java:482)\n  at org.shadow.api.TrackerRoute.handle(TrackerRoute.java:119)\n\n[ENVIRONMENT VARIABLES DUMP]:\nDB_CONN_STRING="jdbc:postgresql://db-master-internal.shadow.local:5432/production?user=root&pass=P@$$w0rd123!"\nFLAG="flag{misconfig_stack_leak}"`;
+                out.innerText = resStr;
+                logResponse(status, resStr);
+            }, 500);
+        }
+
+        function runApi8() {
+            let count = 10;
+            const out = document.getElementById('api8-output');
+            const counter = document.getElementById('ticket-count');
+            out.innerText = "Script running...\n";
+            
+            logRequest("POST", "/api/tickets/reserve", { batch_simulation: true });
+
+            let interval = setInterval(() => {
+                if(count > 0) {
+                    count--;
+                    counter.innerText = count;
+                    out.innerText += `[THREAD ${Math.floor(Math.random()*100)}] POST /api/tickets/reserve status 200 - Reserved ticket index slot: ${count}\n`;
+                } else {
+                    clearInterval(interval);
+                    out.innerText += "\n[CRITICAL] Automated Script Execution complete. All stock fully depleted without triggering challenge response blocks.\n>>> flag{rate_limit_bypassed}";
+                    logResponse(200, { result: "All tickets depleted", flag: "flag{rate_limit_bypassed}" });
+                }
+            }, 80);
+        }
+
+        function runApi9() {
+            const version = document.getElementById('api9-version').value;
+            const out = document.getElementById('api9-output');
+            out.innerText = "Probing endpoint...";
+            
+            logRequest("POST", `/api/${version}/user/login`, { username: "admin" });
+
+            setTimeout(() => {
+                let status, res;
+                if(version === 'v2') {
+                    status = 401;
+                    res = { status: 401, error: "Missing required multi-factor token field header payload parameters" };
+                } else {
+                    status = 200;
+                    res = { status: 200, message: "Legacy v1 Login Authentication Route Executed successfully", note: "MFA completely bypassed via legacy code block endpoint mapping target", session_token: "OLD_COMPATIBILITY_GENERIC_KEY", flag: "flag{legacy_v1_exposed}" };
+                }
+                out.innerText = JSON.stringify(res, null, 2);
+                logResponse(status, res);
+            }, 700);
+        }
+
+        function runApi10() {
+            const payloadStr = document.getElementById('api10-payload').value;
+            const out = document.getElementById('api10-output');
+            const render = document.getElementById('api10-render-zone');
+            
+            out.innerText = "Ingesting external data...";
+            logRequest("POST", "/api/v1/partner/webhook", payloadStr);
+
+            setTimeout(() => {
+                let status, res;
+                try {
+                    const payload = JSON.parse(payloadStr);
+                    status = 200;
+                    res = { status: 200, system_action: "Processed inbound trusted third party endpoint streaming dataset fields." };
+                    
+                    if (payload.system_broadcast.includes("<script>")) {
+                        res.flag = "flag{xss_dom_hijack}";
+                    }
+                    
+                    out.innerText = JSON.stringify(res, null, 2);
+                    
+                    render.innerHTML = `<p class="text-red-500 font-bold mb-1">[!] Dynamic Frontend Renderer Element Output Zone:</p>${payload.system_broadcast}`;
+                    render.classList.remove('hidden');
+                } catch(e) {
+                    status = 400;
+                    res = { error: "JSON format validation exception error." };
+                    out.innerText = JSON.stringify(res, null, 2);
+                }
+                logResponse(status, res);
+            }, 600);
+        }
+
+        // Initialize first tab view on page load
+        switchTab('api1');
+    </script>
+</body>
+
+</html>
